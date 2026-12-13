@@ -36,6 +36,7 @@ class VideosScreen extends StatelessWidget {
         }
 
         return PageView.builder(
+          controller: videosController.pageController,
           scrollDirection: Axis.vertical,
           itemCount: videosController.videos.length,
           onPageChanged: (index) {

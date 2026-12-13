@@ -13,7 +13,6 @@ import '../../utils/common_base.dart';
 import '../booking/appointments_controller.dart';
 import '../health_space/health_space_controller.dart';
 import '../home/home_controller.dart';
-import 'components/btm_nav_item.dart';
 import 'dashboard_controller.dart';
 import 'components/menu.dart';
 
@@ -23,67 +22,78 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MedicalDisclaimer.showDisclaimerIfNeeded(context);
     });
     return DoublePressBackWidget(
       message: locale.value.pressBackAgainToExitApp,
       child: Scaffold(
-        body: Stack(
-          children: [
-            Obx(() => dashboardController.screen[dashboardController.currentIndex.value]),
-            Obx(
-              () => Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: isDarkMode.value ? fullDarkCanvasColor.withValues(alpha: 0.9) : canvasColor.withValues(alpha: 0.9),
-                    borderRadius: const BorderRadius.all(Radius.circular(50)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isDarkMode.value ? transparentColor : canvasColor.withValues(alpha: 0.3),
-                        offset: const Offset(0, 20),
-                        blurRadius: 20,
+        body: Obx(() => dashboardController.screen[dashboardController.currentIndex.value]),
+        bottomNavigationBar: Obx(() {
+          final currentIdx = dashboardController.currentIndex.value.clamp(0, bottomNavItems.length - 1);
+          return Container(
+            decoration: BoxDecoration(
+              color: isDarkMode.value ? fullDarkCanvasColor : Colors.white,
+              border: Border(
+                top: BorderSide(
+                  color: isDarkMode.value ? Colors.white12 : const Color(0xFFE2E8F0),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: BottomNavigationBar(
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                currentIndex: currentIdx,
+                selectedItemColor: appColorPrimary,
+                unselectedItemColor: const Color(0xFF64748B),
+                showSelectedLabels: true,
+                showUnselectedLabels: true,
+                selectedFontSize: 11,
+                unselectedFontSize: 11,
+                selectedLabelStyle: boldTextStyle(size: 11, color: appColorPrimary),
+                unselectedLabelStyle: primaryTextStyle(size: 11, color: const Color(0xFF64748B)),
+                onTap: (index) {
+                  // Tabs requiring login: appointment(1), teleconsultation(2), chat(3), healthSpace(4)
+                  if (!isLoggedIn.value && (index >= 1 && index <= 4)) {
+                    doIfLoggedIn(() {
+                      handleChangeTabIndex(index);
+                    });
+                  } else {
+                    handleChangeTabIndex(index);
+                  }
+                },
+                items: List.generate(bottomNavItems.length, (index) {
+                  final BottomBarItem navBar = bottomNavItems[index];
+                  return BottomNavigationBarItem(
+                    icon: Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Image.asset(
+                        navBar.icon,
+                        width: 22,
+                        height: 22,
+                        color: const Color(0xFF64748B),
                       ),
-                    ],
-                  ),
-                  child: Obx(() => Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      ...List.generate(
-                        bottomNavItems.length,
-                        (index) {
-                          BottomBarItem navBar = bottomNavItems[index];
-                          return Obx(
-                            () => BtmNavItem(
-                              navBar: navBar,
-                              isFirst: index == 0,
-                              isLast: index == bottomNavItems.length - 1,
-                              press: () {
-                                // Tabs requiring login: appointment(1), teleconsultation(2), chat(3), healthSpace(4)
-                                if (!isLoggedIn.value && (index >= 1 && index <= 4)) {
-                                  doIfLoggedIn(() {
-                                    handleChangeTabIndex(index);
-                                  });
-                                } else {
-                                  handleChangeTabIndex(index);
-                                }
-                              },
-                              selectedNav: dashboardController.selectedBottomNav.value,
-                            ),
-                          );
-                        },
+                    ),
+                    activeIcon: Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Image.asset(
+                        navBar.activeIcon,
+                        width: 22,
+                        height: 22,
+                        color: appColorPrimary,
                       ),
-                    ],
-                  ).fit()),
-                  ),
-              ).paddingSymmetric(vertical: 15),
-            )
-          ],
-        ),
-        extendBody: true,
+                    ),
+                    label: navBar.title.value,
+                  );
+                }),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

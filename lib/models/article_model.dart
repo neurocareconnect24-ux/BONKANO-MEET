@@ -6,6 +6,7 @@ class ArticleModel {
   final String imageUrl;
   final String date;
   final String author;
+  final String shareUrl;
 
   ArticleModel({
     required this.id,
@@ -15,6 +16,7 @@ class ArticleModel {
     required this.imageUrl,
     required this.date,
     required this.author,
+    required this.shareUrl,
   });
 
   factory ArticleModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,7 @@ class ArticleModel {
       imageUrl: json['image_url'] ?? '',
       date: json['date'] ?? '',
       author: json['author'] ?? '',
+      shareUrl: json['share_url'] ?? 'https://meet.bonkano.fr/blog-details/${json['id']}',
     );
   }
 }

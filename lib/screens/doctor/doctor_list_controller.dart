@@ -29,19 +29,24 @@ class DoctorListController extends GetxController {
   RxString serviceType = "".obs;
   RxString ratingMin = ''.obs;
   RxString ratingMax = ''.obs;
+  bool useServiceFilter = false;
   @override
   void onInit() {
     _scrollController.addListener(() => Get.context != null ? hideKeyboard(Get.context) : null);
     searchDoctorStream.stream.debounce(const Duration(seconds: 1)).listen((s) {
+      page(1);
       getDoctors();
     });
     if (Get.arguments is int) {
+      useServiceFilter = true;
       clinicId(Get.arguments as int);
       getDoctors();
     } else if (Get.arguments is ServiceElement) {
-      clinicId(Get.arguments);
+      useServiceFilter = true;
+      clinicId((Get.arguments as ServiceElement).id);
       getDoctors();
     } else {
+      useServiceFilter = false;
       getDoctors();
     }
     super.onInit();
@@ -58,7 +63,7 @@ class DoctorListController extends GetxController {
         doctorRatingMin: ratingMin.value,
         doctorRatingMax: ratingMax.value,
         doctors: doctors,
-        serviceId: currentSelectedService.value.id == -1 ? null : currentSelectedService.value.id,
+        serviceId: (useServiceFilter && currentSelectedService.value.id != -1) ? currentSelectedService.value.id : null,
         clinicId: clinicId.value,
         search: searchDoctorCont.text.trim(),
         lastPageCallBack: (p0) {

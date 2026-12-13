@@ -10,6 +10,7 @@ import '../api/auth_apis.dart';
 import '../main.dart';
 import '../utils/common_base.dart';
 import '../utils/constants.dart';
+import '../utils/push_notification_service.dart';
 import 'auth/model/app_configuration_res.dart';
 import 'auth/model/login_response.dart';
 import 'dashboard/dashboard_screen.dart';
@@ -70,6 +71,7 @@ class SplashScreenController extends GetxController {
         if (userData != null && userData is Map) {
           isLoggedIn(true);
           loginUserData(UserData.fromJson(Map<String, dynamic>.from(userData)));
+          PushNotificationService().registerFCMAndTopics();
         } else {
           log('SplashScreenController: Invalid userData in cache, clearing session');
           isLoggedIn(false);

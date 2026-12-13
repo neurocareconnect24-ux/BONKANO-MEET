@@ -183,6 +183,7 @@ class AuthServiceApis {
       if (gender.trim().isNotEmpty) multiPartRequest.fields[UserKeys.gender] = gender;
       if (email.trim().isNotEmpty) multiPartRequest.fields[UserKeys.email] = email;
       if (dateOfBirth.trim().isNotEmpty) multiPartRequest.fields[UserKeys.dateOfBirth] = dateOfBirth;
+      if (playerId.trim().isNotEmpty) multiPartRequest.fields['player_id'] = playerId.trim();
 
       if (imageFile != null) {
         multiPartRequest.files.add(await MultipartFile.fromPath(UserKeys.profileImage, imageFile.path));

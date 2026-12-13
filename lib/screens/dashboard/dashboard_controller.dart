@@ -1,5 +1,8 @@
 // ignore_for_file: invalid_use_of_protected_member
 
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:nb_utils/nb_utils.dart';
@@ -16,6 +19,7 @@ import '../auth/profile/profile_controller.dart';
 import '../auth/profile/profile_screen.dart';
 import '../booking/appointments_screen.dart';
 import '../chat_ia/chat_ia_screen.dart';
+import '../videos/videos_controller.dart';
 import '../videos/videos_screen.dart';
 import '../home/home_screen.dart';
 import 'components/menu.dart';
@@ -23,6 +27,7 @@ import 'components/menu.dart';
 class DashboardController extends GetxController {
   RxInt currentIndex = 0.obs;
   RxBool isLoading = false.obs;
+  StreamSubscription<Uri>? _deepLinkSub;
 
   Rx<BottomBarItem> selectedBottomNav = BottomBarItem(title: (locale.value.home).obs, icon: Assets.navigationIcHomeOutlined, activeIcon: Assets.navigationIcHomeFilled, type: BottomItem.home.name).obs;
 
@@ -45,7 +50,55 @@ class DashboardController extends GetxController {
         }
       });
     });
+    _initDeepLinks();
     super.onInit();
+  }
+
+  void _initDeepLinks() {
+    try {
+      final appLinks = AppLinks();
+      appLinks.getInitialLink().then((uri) {
+        if (uri != null) {
+          _handleIncomingUri(uri);
+        }
+      });
+      _deepLinkSub = appLinks.uriLinkStream.listen(_handleIncomingUri, onError: (e) {
+        log('DeepLink stream error: $e');
+      });
+    } catch (e) {
+      log('DeepLink init error: $e');
+    }
+  }
+
+  void _handleIncomingUri(Uri uri) {
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    int? videoId;
+
+    // bonkano://reels/{id} or bonkano://video/{id}
+    if (uri.scheme.toLowerCase() == 'bonkano' && (uri.host == 'reels' || uri.host == 'video')) {
+      if (segments.isNotEmpty) {
+        videoId = int.tryParse(segments.first);
+      }
+    }
+    // https://meet.bonkano.fr/reels/{id} or /video/{id}
+    if (videoId == null && segments.length >= 2 && (segments[0] == 'reels' || segments[0] == 'video')) {
+      videoId = int.tryParse(segments[1]);
+    }
+
+    if (videoId != null && videoId > 0) {
+      final videoIdx = bottomNavItems.indexWhere((e) => e.type == BottomItem.videos.name);
+      if (videoIdx != -1) {
+        selectedBottomNav(bottomNavItems[videoIdx]);
+        currentIndex(videoIdx);
+        Get.put(VideosController()).jumpToVideoById(videoId);
+      }
+    }
+  }
+
+  @override
+  void onClose() {
+    _deepLinkSub?.cancel();
+    super.onClose();
   }
 
   @override

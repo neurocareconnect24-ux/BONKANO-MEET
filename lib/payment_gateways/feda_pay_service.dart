@@ -1,12 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:nb_utils/nb_utils.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../main.dart';
 import '../utils/app_common.dart';
+import 'fedapay_webview_screen.dart';
 
 class FedaPayService {
   num totalAmount;
@@ -128,82 +128,44 @@ class FedaPayService {
       }
       log('FedaPay: URL = $paymentUrl');
 
-      // ─── ÉTAPE 3 : Ouvrir FedaPay dans le navigateur externe ──────────────
-      final Uri uri = Uri.parse(paymentUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        log('FedaPay: Impossible d\'ouvrir: $paymentUrl');
-        toast(locale.value.fedaPayTransactionError);
-        return;
-      }
-
-      // ─── ÉTAPE 4 : Attendre le retour puis vérifier automatiquement ────────
+      // ─── ÉTAPE 3 : Ouvrir FedaPay dans la WebView intégrée ─────────────────
       if (!context.mounted) return;
-      await _waitForReturnAndVerify(context, trxId, baseUrl, apiKey);
+      final result = await Get.to<String>(
+        () => FedaPayWebViewScreen(
+          paymentUrl: paymentUrl,
+          trxId: trxId,
+          baseUrl: baseUrl,
+          apiKey: apiKey,
+          callbackUrl: callbackUrl,
+        ),
+      );
+
+      // ─── ÉTAPE 4 : Traiter le résultat / vérifier le statut ───────────────
+      if (result == 'approved') {
+        log('FedaPay WebView: ✅ Paiement validé');
+        toast(locale.value.transactionIsSuccessful);
+        onComplete({'transaction_id': trxId.toString()});
+      } else if (result == 'declined' || result == 'canceled') {
+        log('FedaPay WebView: ❌ Statut: $result');
+        toast(
+          result == 'canceled'
+              ? 'Paiement annulé.'
+              : 'Le paiement a été refusé. Veuillez réessayer.',
+        );
+      } else {
+        // Fermeture manuelle : vérification ultime côté API au cas où le paiement aurait abouti
+        await _verifyWithRetries(trxId, baseUrl, apiKey, maxRetries: 2);
+      }
     } catch (e, stack) {
       log('FedaPay Exception: $e\n$stack');
       toast('${locale.value.transactionFailed}: $e');
     }
   }
 
-  /// Affiche un indicateur de chargement et attend que l'utilisateur revienne
-  /// sur l'app depuis le navigateur, puis vérifie le statut automatiquement.
-  Future<void> _waitForReturnAndVerify(
-      BuildContext context, int trxId, String baseUrl, String apiKey) async {
-    final observer = _FedaLifecycleObserver();
-    WidgetsBinding.instance.addObserver(observer);
-
-    // Dialogue de chargement – non-dismissible
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 20),
-              const Text(
-                'Paiement en cours…',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Revenez sur l\'application après avoir payé sur FedaPay. La vérification sera automatique.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    // Attend le retour en foreground (timeout 10 min)
-    await observer.waitForResume(timeout: const Duration(minutes: 10));
-    WidgetsBinding.instance.removeObserver(observer);
-
-    // Ferme le dialogue
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
-    }
-
-    // Petit délai pour que FedaPay traite le paiement côté serveur
-    await Future.delayed(const Duration(seconds: 2));
-
-    // Vérifie le statut (avec retries)
-    await _verifyWithRetries(trxId, baseUrl, apiKey);
-  }
-
-  /// Vérifie le statut avec jusqu'à 5 tentatives (cas « pending »).
+  /// Vérifie le statut avec jusqu'à [maxRetries] tentatives (cas « pending »).
   Future<void> _verifyWithRetries(
-      int trxId, String baseUrl, String apiKey) async {
-    const int maxRetries = 5;
+      int trxId, String baseUrl, String apiKey,
+      {int maxRetries = 5}) async {
     const Duration delay = Duration(seconds: 4);
 
     for (int i = 1; i <= maxRetries; i++) {
@@ -254,44 +216,6 @@ class FedaPayService {
           await Future.delayed(delay);
         }
       }
-    }
-  }
-}
-
-/// Observe le cycle de vie de l'app et se déclenche quand elle revient
-/// au premier plan après être passée en arrière-plan.
-class _FedaLifecycleObserver extends WidgetsBindingObserver {
-  bool _wentToBackground = false;
-  final _done = _SafeCompleter<void>();
-
-  Future<void> waitForResume({required Duration timeout}) =>
-      _done.future.timeout(timeout, onTimeout: () {});
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    log('FedaPay Lifecycle: $state');
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      _wentToBackground = true;
-    }
-    if (state == AppLifecycleState.resumed && _wentToBackground) {
-      log('FedaPay Lifecycle: ✅ App revenue au premier plan');
-      _done.complete();
-    }
-  }
-}
-
-/// Completer qui accepte plusieurs appels à complete() sans exception.
-class _SafeCompleter<T> {
-  final _c = Completer<T>();
-  bool _done = false;
-
-  Future<T> get future => _c.future;
-
-  void complete([T? value]) {
-    if (!_done) {
-      _done = true;
-      _c.complete(value);
     }
   }
 }

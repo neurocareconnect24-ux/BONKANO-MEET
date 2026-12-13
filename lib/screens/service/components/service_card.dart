@@ -51,6 +51,29 @@ class ServiceCard extends StatelessWidget {
                     topRightRadius: 8,
                     bottomRightRadius: serviceElement.isVideoConsultancy ? 6 : 0,
                   ),
+                  if (serviceElement.categoryName.trim().isNotEmpty)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: appColorPrimary.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.22),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          serviceElement.categoryName,
+                          style: boldTextStyle(size: 11, color: Colors.white),
+                        ),
+                      ),
+                    ),
                   if (serviceElement.isVideoConsultancy)
                     Positioned(
                       bottom: 0,

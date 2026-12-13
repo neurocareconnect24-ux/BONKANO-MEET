@@ -70,21 +70,29 @@ class PopularServiceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: white,
-                      borderRadius: BorderRadius.circular(4),
+                if (serviceElement.categoryName.trim().isNotEmpty)
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: appColorPrimary.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.22),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        serviceElement.categoryName,
+                        style: boldTextStyle(size: 11, color: Colors.white),
+                      ),
                     ),
-                    child: Text(
-                      serviceElement.categoryName,
-                      style: secondaryTextStyle(color: appColorSecondary),
-                    ),
-                  ),
-                )
+                  )
               ],
             ),
             Column(

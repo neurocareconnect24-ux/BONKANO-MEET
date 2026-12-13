@@ -190,7 +190,13 @@ class _VideoPlayerItemState extends State<VideoPlayerItem> {
                     IconButton(
                         icon: const Icon(Icons.share, color: Colors.white, size: 30),
                         onPressed: () {
-                          Share.share('D\u00e9couvrez ce conseil sant\u00e9 de ${widget.video.doctorName} sur Bonkano :\n${widget.video.shareUrl}', subject: widget.video.title);
+                          final url = widget.video.shareUrl.trim().isNotEmpty
+                              ? widget.video.shareUrl.trim()
+                              : 'https://meet.bonkano.fr/reels/${widget.video.id}';
+                          Share.share(
+                            'Découvrez ce conseil santé de Dr. ${widget.video.doctorName} sur Bonkano :\n$url',
+                            subject: widget.video.title,
+                          );
                         },
                       ),
                       Text('Partager', style: boldTextStyle(color: Colors.white, size: 12)),

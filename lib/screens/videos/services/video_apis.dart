@@ -7,10 +7,10 @@ import '../model/medical_video_model.dart';
 class VideoServiceApis {
   static const String getVideosEndPoint = 'patient/health-videos';
 
-  static Future<List<MedicalVideo>> getHealthVideos({int page = 1}) async {
+  static Future<List<MedicalVideo>> getHealthVideos({int page = 1, int perPage = 10}) async {
     try {
       final res = await handleResponse(
-        await buildHttpResponse('$getVideosEndPoint?page=$page', method: HttpMethodType.GET)
+        await buildHttpResponse('$getVideosEndPoint?page=$page&per_page=$perPage', method: HttpMethodType.GET)
       );
       if (res['data'] is List) {
         return (res['data'] as List).map((v) => MedicalVideo.fromJson(v)).toList();

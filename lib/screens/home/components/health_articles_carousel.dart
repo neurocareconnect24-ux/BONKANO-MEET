@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import '../../../models/article_model.dart';
 import '../../../network/network_utils.dart';
 import '../../../utils/colors.dart';
+import '../../../utils/view_all_label_component.dart';
+import '../all_articles_screen.dart';
 import '../article_detail_screen.dart';
 import 'package:html/parser.dart' show parse;
 
@@ -67,7 +69,10 @@ class _HealthArticlesCarouselState extends State<HealthArticlesCarousel> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Text("Prévention & Conseils Santé", style: boldTextStyle(size: 18)),
+          child: ViewAllLabel(
+            label: "Prévention & Conseils Santé",
+            onTap: () => Get.to(() => AllArticlesScreen(articles: articles)),
+          ),
         ),
         12.height,
         CarouselSlider(

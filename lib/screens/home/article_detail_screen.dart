@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nb_utils/nb_utils.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../components/app_scaffold.dart';
 import '../../../models/article_model.dart';
 import '../../../utils/colors.dart';
@@ -10,12 +11,24 @@ class ArticleDetailScreen extends StatelessWidget {
 
   const ArticleDetailScreen({super.key, required this.article});
 
+  void _shareArticle() {
+    final cleanTitle = parse(article.title).body?.text ?? article.title;
+    Share.share('$cleanTitle\n\nLire l\'article sur Bonkano : ${article.shareUrl}');
+  }
+
   @override
   Widget build(BuildContext context) {
     String cleanContent = parse(article.content).body?.text ?? article.content;
     
     return AppScaffold(
       appBartitleText: "Prévention Santé",
+      actions: [
+        IconButton(
+          onPressed: _shareArticle,
+          icon: const Icon(Icons.share_rounded, color: appColorPrimary),
+          tooltip: 'Partager cet article',
+        ),
+      ],
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,6 +77,22 @@ class ArticleDetailScreen extends StatelessWidget {
                   16.height,
                   // Using Text for content. In a real scenario, use flutter_html or flutter_widget_from_html_core if the content is rich HTML.
                   Text(cleanContent, style: primaryTextStyle(size: 15, height: 1.5)),
+                  24.height,
+                  AppButton(
+                    width: context.width(),
+                    height: 48,
+                    color: appColorPrimary,
+                    shapeBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    onTap: _shareArticle,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.share_rounded, color: Colors.white, size: 18),
+                        8.width,
+                        Text('Partager cet article', style: boldTextStyle(color: Colors.white, size: 14)),
+                      ],
+                    ),
+                  ),
                   32.height,
                 ],
               ),

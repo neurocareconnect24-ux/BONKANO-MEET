@@ -71,3 +71,8 @@ env.json
 
 # Windows stray artifacts
 nul
+
+# Marketing videos & env
+.env
+/marketing_videos/
+marketing_videos/

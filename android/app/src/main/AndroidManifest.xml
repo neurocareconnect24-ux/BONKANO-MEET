@@ -59,6 +59,27 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Deep linking: bonkano://reels/{id} et bonkano://video/{id} -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bonkano" />
+            </intent-filter>
+            <!-- App Links: https://meet.bonkano.fr/reels/{id} et /video/{id} -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="meet.bonkano.fr"
+                    android:pathPrefix="/reels" />
+                <data
+                    android:scheme="https"
+                    android:host="meet.bonkano.fr"
+                    android:pathPrefix="/video" />
+            </intent-filter>
             <meta-data
                 android:name="com.google.firebase.messaging.default_notification_icon"
                 android:resource="@mipmap/ic_launcher" />

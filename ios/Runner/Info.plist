@@ -32,6 +32,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.214738954591-3cc20aeuo7btbqide53nggemfia4m7ab</string>
+				<string>bonkano</string>
 			</array>
 		</dict>
 	</array>

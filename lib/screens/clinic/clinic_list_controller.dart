@@ -40,15 +40,9 @@ class ClinicListController extends GetxController {
     });
     if (Get.arguments is ServiceElement) {
       service(Get.arguments);
-    }
-    else if(Get.arguments   is Map){
-
-      getClinicList();
-    }
-    else if (Get.arguments is int) {
+    } else if (Get.arguments is int) {
       clinicId(Get.arguments as int);
       log('clinicId==== $clinicId');
-      getClinicList();
     }
     getClinicList();
     super.onInit();
@@ -74,7 +68,7 @@ class ClinicListController extends GetxController {
       ),
     ).then((value) {
       log('value.length ==> ${value.length}');
-      if (clinics.length == 1 && Get.arguments is ServiceElement) {
+      if (clinics.length == 1 && (Get.arguments is ServiceElement || !currentSelectedService.value.id.isNegative)) {
         currentSelectedClinic(clinics.first);
         Get.off(() => DoctorsListScreen(), arguments: clinics.first.id);
       }

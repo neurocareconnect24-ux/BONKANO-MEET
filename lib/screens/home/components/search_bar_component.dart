@@ -4,7 +4,7 @@ import 'package:nb_utils/nb_utils.dart';
 
 import '../../../main.dart';
 import '../../../utils/colors.dart';
-import '../../doctor/doctor_list_screen.dart';
+import '../global_search_screen.dart';
 
 class SearchBarComponent extends StatelessWidget {
   const SearchBarComponent({super.key});
@@ -15,7 +15,7 @@ class SearchBarComponent extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: GestureDetector(
         onTap: () {
-          Get.to(() => DoctorsListScreen());
+          Get.to(() => GlobalSearchScreen());
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

@@ -10,7 +10,6 @@ import '../../utils/empty_error_state_widget.dart';
 import 'components/choose_category_components.dart';
 import 'components/greetings_component.dart';
 import 'components/health_quick_access_component.dart';
-import 'components/quick_book_component.dart';
 import 'components/perfect_clinic_list.dart';
 import 'components/search_bar_component.dart';
 import '../service/components/popular_service_component.dart';
@@ -19,8 +18,8 @@ import '../doctor/components/popular_doctor_component.dart';
 import 'components/upcoming_appointment_components.dart';
 import 'home_controller.dart';
 import 'model/dashboard_res_model.dart';
-import 'package:bonkano_meet/screens/home/components/quick_book_controller.dart';
 import 'components/health_articles_carousel.dart';
+import 'components/health_videos_carousel.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
@@ -37,7 +36,6 @@ class HomeScreen extends StatelessWidget {
       appBarChild: const GreetingsComponent(),
       body: RefreshIndicator(
         onRefresh: () async {
-          Get.find<QuickBookController>().resetFields();
           return await homeScreenController.getDashboardDetail(isFromSwipeRefresh: true);
         },
         child: Obx(
@@ -67,9 +65,9 @@ class HomeScreen extends StatelessWidget {
                     const HealthQuickAccessComponent(),
                     ChooseCategoryComponents(),
                     SliderComponent(),
-                    QuickBookComponent(),
                     UpcomingAppointmentComponents(),
                     const HealthArticlesCarousel(), // NOUVEAU: Prévention
+                    const HealthVideosCarousel(),
                     PopularServiceComponent(),
                     PerfectClinicComponent(),
                     PopularDoctorComponent(),

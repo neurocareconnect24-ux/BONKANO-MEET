@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:nb_utils/nb_utils.dart';
+import 'package:stream_transform/stream_transform.dart';
 import 'package:bonkano_meet/api/core_apis.dart';
 import '../category/model/category_list_model.dart';
 import '../home/model/system_service_res.dart';
@@ -34,6 +35,10 @@ class ServiceListController extends GetxController {
 
   @override
   void onInit() {
+    searchStream.stream.debounce(const Duration(milliseconds: 600)).listen((s) {
+      page(1);
+      getServiceList();
+    });
 
     if (Get.arguments is CategoryElement) {
       category(Get.arguments);
@@ -50,11 +55,9 @@ class ServiceListController extends GetxController {
       log('clinicId==== $clinicId');
       getServiceList();
     }
-    else if(Get.arguments   is Map) {
-
+    else {
       getServiceList();
     }
-   // getServiceList();
     super.onInit();
   }
 

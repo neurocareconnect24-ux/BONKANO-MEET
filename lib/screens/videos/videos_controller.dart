@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'model/medical_video_model.dart';
 import 'services/video_apis.dart';
@@ -7,11 +8,34 @@ class VideosController extends GetxController {
   RxBool isLoading = false.obs;
   RxInt currentPage = 1.obs;
   RxBool hasMoreData = true.obs;
+  final PageController pageController = PageController();
+  int? _pendingVideoId;
 
   @override
   void onInit() {
     super.onInit();
     fetchVideos(isRefresh: true);
+  }
+
+  void jumpToVideoById(int videoId) {
+    _pendingVideoId = videoId;
+    final idx = videos.indexWhere((v) => v.id == videoId);
+    if (idx != -1) {
+      _pendingVideoId = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (pageController.hasClients) {
+          pageController.jumpToPage(idx);
+        }
+      });
+    } else if (!isLoading.value && videos.isEmpty) {
+      fetchVideos(isRefresh: true);
+    }
+  }
+
+  @override
+  void onClose() {
+    pageController.dispose();
+    super.onClose();
   }
 
   Future<void> fetchVideos({bool isRefresh = false}) async {
@@ -32,6 +56,17 @@ class VideosController extends GetxController {
         videos.assignAll(res);
       } else {
         videos.addAll(res);
+      }
+      if (_pendingVideoId != null) {
+        final idx = videos.indexWhere((v) => v.id == _pendingVideoId);
+        if (idx != -1) {
+          _pendingVideoId = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (pageController.hasClients) {
+              pageController.jumpToPage(idx);
+            }
+          });
+        }
       }
       if (res.isEmpty || res.length < 10) {
         hasMoreData(false); // assuming per_page is 10

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:nb_utils/nb_utils.dart';
 
 import '../../api/core_apis.dart';
+import '../../utils/app_common.dart';
 import '../clinic/model/clinic_detail_model.dart';
 import '../clinic/model/clinics_res_model.dart';
 import 'model/service_detail_model.dart';
@@ -36,6 +37,10 @@ class ServiceDetailController extends GetxController {
       CoreServiceApis.getServiceDetail(serviceId: serviceData.value.id),
     ).then((value) {
       serviceData(value.data);
+      if (value.data.clinics.length == 1) {
+        selectedClinic(value.data.clinics.first);
+        currentSelectedClinic(value.data.clinics.first);
+      }
       isLoading(false);
     }).catchError((e) {
       isLoading(false);

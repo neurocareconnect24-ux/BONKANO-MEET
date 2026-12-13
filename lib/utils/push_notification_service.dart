@@ -8,6 +8,7 @@ import 'package:nb_utils/nb_utils.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:bonkano_meet/screens/booking/appointment_detail_screen.dart';
 
+import '../api/auth_apis.dart';
 import '../main.dart';
 import '../models/notificationdata_model.dart';
 import '../screens/booking/model/appointments_res_model.dart';
@@ -15,6 +16,8 @@ import 'app_common.dart';
 import 'constants.dart';
 
 class PushNotificationService {
+  static bool _tokenRefreshListenerAdded = false;
+
   /// Returns true if the current platform supports Firebase Messaging
   bool get _isFCMPlatform => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
@@ -27,16 +30,35 @@ class PushNotificationService {
     await enableIOSNotifications();
   }
 
+  Future<void> _ensureAndroidNotificationChannel() async {
+    if (!Platform.isAndroid) return;
+    const AndroidNotificationChannel channel = AndroidNotificationChannel(
+      FirebaseTopicConst.notificationChannelIdKey,
+      FirebaseTopicConst.notificationChannelNameKey,
+      importance: Importance.max,
+      enableLights: true,
+      playSound: true,
+      showBadge: true,
+    );
+    await FlutterLocalNotificationsPlugin()
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
+
   Future<void> initFirebaseMessaging() async {
+    // Créer le canal Android dès l'initialisation pour garantir les bannières en arrière-plan / app fermée
+    await _ensureAndroidNotificationChannel();
+
+    if (Platform.isAndroid) {
+      await Permission.notification.request();
+    }
+
     // ignore: body_might_complete_normally_catch_error
-    NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true, provisional: true).catchError((e) {
+    NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true, provisional: false).catchError((e) {
       log('------Request Notification Permission ERROR-----------');
     });
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized || settings.authorizationStatus == AuthorizationStatus.provisional) {
-      if (Platform.isAndroid) {
-        await Permission.notification.request();
-      }
       log('------Request Notification Permission COMPLETED-----------');
       await registerNotificationListeners().then((value) {
         log('------Notification Listener REGISTRATION COMPLETED-----------');
@@ -51,6 +73,16 @@ class PushNotificationService {
       }).catchError((e) {
         log('------setForegroundNotificationPresentationOptions ERROR-----------');
       });
+    }
+  }
+
+  Future<void> _syncTokenWithBackend(String? token) async {
+    if (token == null || token.trim().isEmpty || !isLoggedIn.value) return;
+    try {
+      await AuthServiceApis.updateProfile(playerId: token.trim());
+      log('FCM player_id synced with backend');
+    } catch (e) {
+      log('FCM player_id sync error: $e');
     }
   }
 
@@ -71,9 +103,15 @@ class PushNotificationService {
         }
         log("===============${FirebaseTopicConst.apnsNotificationTokenKey}===============\n$apnsToken");
       }
-      FirebaseMessaging.instance.getToken().then((token) {
-        log("===============${FirebaseTopicConst.fcmNotificationTokenKey}===============\n$token");
-      });
+      final token = await FirebaseMessaging.instance.getToken();
+      log("===============${FirebaseTopicConst.fcmNotificationTokenKey}===============\n$token");
+      await _syncTokenWithBackend(token);
+      if (!_tokenRefreshListenerAdded) {
+        _tokenRefreshListenerAdded = true;
+        FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
+          _syncTokenWithBackend(newToken);
+        });
+      }
       subScribeToTopic();
     }
   }
@@ -156,7 +194,7 @@ class PushNotificationService {
     AndroidNotificationChannel channel = const AndroidNotificationChannel(
       FirebaseTopicConst.notificationChannelIdKey,
       FirebaseTopicConst.notificationChannelNameKey,
-      importance: Importance.high,
+      importance: Importance.max,
       enableLights: true,
       playSound: true,
       showBadge: true,
@@ -182,11 +220,11 @@ class PushNotificationService {
     var androidPlatformChannelSpecifics = const AndroidNotificationDetails(
       FirebaseTopicConst.notificationChannelIdKey,
       FirebaseTopicConst.notificationChannelNameKey,
-      importance: Importance.high,
+      importance: Importance.max,
       visibility: NotificationVisibility.public,
       autoCancel: true,
       playSound: true,
-      priority: Priority.high,
+      priority: Priority.max,
       icon: '@drawable/ic_stat_notification',
       channelShowBadge: true,
       colorized: true,
